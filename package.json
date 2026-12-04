@@ -1,7 +1,7 @@
 {
   "name": "meudisc",
   "productName": "MeuDisc",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Sala privada para você e um amigo: voz, câmera e tela em até 120 fps.",
   "main": "main.js",
   "author": "Gabriel",
