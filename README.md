@@ -129,7 +129,9 @@ Escreva seu nome e clique em **Criar sala**.
 
 ### 2. Chamar os amigos
 
-Aparece um código de 6 letras. Clique em **Copiar convite** e mande para seus amigos. Cada um abre o MeuDisc, digita o código em **Ou entre na sala de alguém** e clica em **Entrar**.
+Aparece um código de 6 letras. Clique em **Copiar convite** e mande para seus amigos. O convite traz um link: quem tem o MeuDisc clica e o app abre direto na sala; quem não tem vê o código e onde baixar. Também dá para abrir o MeuDisc, digitar o código em **Ou entre na sala de alguém** e clicar em **Entrar**.
+
+> O link só abre o app depois que ele foi aberto uma vez naquele PC ou Mac (é aí que ele se registra no sistema). A página do link fica em [`docs/entrar`](docs/entrar/index.html), publicada pelo GitHub Pages.
 
 <p align="center"><img src="docs/screenshots/02-sala-criada.png" alt="Sala criada, mostrando o código para enviar aos amigos" width="800"></p>
 

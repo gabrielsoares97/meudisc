@@ -97,7 +97,31 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "MeuDiscAndroid");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
+        pendingInvite = inviteFrom(getIntent());
         web.loadUrl(START_URL);
+    }
+
+    // ------------------------------------------------------------ link de convite
+    // meudisc://entrar/CODIGO. O código fica guardado até a página buscar (takeInvite).
+    private String pendingInvite = "";
+
+    static String inviteFrom(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return "";
+        Uri u = intent.getData();
+        if (u == null || !"meudisc".equalsIgnoreCase(u.getScheme())) return "";
+        String s = u.toString().toUpperCase().replaceAll("[/\\s]+$", "");
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("(?:ENTRAR/|SALA=)([A-HJ-NP-Z2-9]{6})$").matcher(s);
+        return m.find() ? m.group(1) : "";
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String code = inviteFrom(intent);
+        if (code.isEmpty()) return;
+        pendingInvite = code;
+        if (web != null) web.evaluateJavascript("window.__meudiscInvite && window.__meudiscInvite()", null);
     }
 
     @Override
@@ -389,6 +413,23 @@ public class MainActivity extends Activity {
                     copy(text);
                 }
             });
+        }
+
+        @JavascriptInterface
+        public String takeInvite() {
+            final String[] out = { "" };
+            final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+            runOnUiThread(() -> {
+                out[0] = pendingInvite;
+                pendingInvite = "";
+                done.countDown();
+            });
+            try {
+                done.await(2, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return out[0];
         }
 
         @JavascriptInterface

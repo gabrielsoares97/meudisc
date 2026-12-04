@@ -64,7 +64,7 @@ function appFiles(platform) {
     description: pkg.description, main: pkg.main, author: pkg.author, license: pkg.license,
   };
   files.set('package.json', Buffer.from(JSON.stringify(appPkg, null, 2)));
-  for (const f of ['main.js', 'preload.js', 'build/icon.png']) files.set(f, fs.readFileSync(path.join(root, f)));
+  for (const f of ['main.js', 'preload.js', 'build/icon.png', 'build/icon.ico']) files.set(f, fs.readFileSync(path.join(root, f)));
   addDir(files, 'src');
   addDir(files, 'native');
   // Bloqueador de anúncios (todos) e captura direta da tela pelo koffi (Windows).
@@ -216,6 +216,10 @@ function patchPlist(xml) {
   set('CFBundleDisplayName', NAME);
   set('NSMicrophoneUsageDescription', 'O MeuDisc usa o microfone para você conversar com seu amigo.');
   set('NSCameraUsageDescription', 'O MeuDisc usa a câmera para seu amigo te ver.');
+  // Link de convite meudisc://entrar/CODIGO abre o app.
+  if (!xml.includes('<key>CFBundleURLTypes</key>')) {
+    xml = xml.replace('<dict>', '<dict>\n\t<key>CFBundleURLTypes</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>CFBundleURLName</key>\n\t\t\t<string>Convite do MeuDisc</string>\n\t\t\t<key>CFBundleURLSchemes</key>\n\t\t\t<array>\n\t\t\t\t<string>meudisc</string>\n\t\t\t</array>\n\t\t</dict>\n\t</array>');
+  }
   return xml;
 }
 

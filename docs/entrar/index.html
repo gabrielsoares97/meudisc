@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convite para o MeuDisc</title>
+<meta name="description" content="Clique para entrar na sala: voz, câmera e tela em até 120 fps.">
+<meta property="og:title" content="Bora no MeuDisc!">
+<meta property="og:description" content="Clique para entrar na sala: voz, câmera e tela em até 120 fps.">
+<meta property="og:image" content="https://gabrielsoares97.github.io/meudisc/entrar/icon.png">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1b2029">
+<link rel="icon" href="icon.png">
+<style>
+  :root {
+    --bg: #1b2029; --panel: #232a35; --raise: #2e3745; --line: #3b4657;
+    --text: #eef1f5; --muted: #9aa5b6; --amber: #f5a524; --amber-ink: #2b1d00;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 16px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    display: grid; place-items: center; min-height: 100vh; padding: 24px;
+  }
+  main {
+    width: 100%; max-width: 420px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 18px; padding: 28px 24px; text-align: center;
+  }
+  .logo { width: 64px; height: 64px; border-radius: 14px; }
+  h1 { font-size: 1.5rem; line-height: 1.2; margin: 14px 0 6px; }
+  p { margin: 0; color: var(--muted); }
+  .code {
+    margin: 18px auto 0; display: inline-flex; align-items: center; gap: 10px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 8px 8px 8px 16px;
+  }
+  .code b { font: 700 1.6rem/1 ui-monospace, Consolas, monospace; letter-spacing: .14em; }
+  .btn {
+    display: block; width: 100%; margin-top: 18px; padding: 14px 16px; border: 0; border-radius: 12px;
+    background: var(--amber); color: var(--amber-ink); font-family: inherit; font-weight: 700; font-size: 1.05rem; line-height: 1.2; text-decoration: none; cursor: pointer;
+  }
+  .btn:focus-visible, .small:focus-visible, .dl a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  .small {
+    border: 1px solid var(--line); background: var(--raise); color: var(--text); border-radius: 8px;
+    padding: 6px 10px; font-family: inherit; font-weight: 600; font-size: .85rem; line-height: 1.2; cursor: pointer;
+  }
+  .status { margin-top: 12px; min-height: 1.5em; font-size: .92rem; }
+  .get { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); text-align: left; }
+  .get h2 { font-size: 1rem; margin: 0 0 4px; }
+  .get p { font-size: .92rem; }
+  .dl { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+  .dl a {
+    display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 10px;
+    background: var(--raise); color: var(--text); text-decoration: none; font-weight: 600;
+  }
+  .dl a span { color: var(--muted); font-weight: 400; font-size: .88rem; }
+  .dl a.mine { outline: 2px solid var(--amber); }
+  .hint { margin-top: 12px; font-size: .85rem; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true">
+    <rect width="1024" height="1024" rx="228" fill="#2e3745"/>
+    <rect x="176" y="228" width="672" height="440" rx="60" fill="#f5a524"/>
+    <path d="M436 352c0-17 18-27 32-19l170 98c15 8 15 30 0 38l-170 98c-14 8-32-2-32-19z" fill="#1b2029"/>
+    <rect x="362" y="736" width="300" height="60" rx="30" fill="#f5a524"/>
+  </svg>
+
+  <div id="ok">
+    <h1>Te chamaram para uma sala no MeuDisc</h1>
+    <p>Código da sala:</p>
+    <div class="code"><b id="code"></b><button id="copy" class="small" type="button">Copiar</button></div>
+    <a id="open" class="btn" href="#">Abrir no MeuDisc</a>
+    <p id="status" class="status" role="status"></p>
+  </div>
+
+  <div id="bad" hidden>
+    <h1>Esse convite está incompleto</h1>
+    <p>Peça para quem te chamou mandar o convite de novo, ou abra o MeuDisc e digite o código da sala.</p>
+  </div>
+
+  <section class="get" aria-labelledby="get-title">
+    <h2 id="get-title">Ainda não tem o MeuDisc?</h2>
+    <p id="get-text">Baixe, abra uma vez e clique no convite de novo. Ou digite o código em <b>Ou entre na sala de alguém</b>.</p>
+    <ul class="dl">
+      <li><a data-os="win" href="https://github.com/gabrielsoares97/meudisc/releases/latest/download/MeuDisc-Windows.zip">Windows 10 / 11 <span>.zip</span></a></li>
+      <li><a data-os="android" href="https://github.com/gabrielsoares97/meudisc/releases/latest/download/MeuDisc-Android.apk">Android 8 ou mais novo <span>.apk</span></a></li>
+      <li><a data-os="mac" href="https://github.com/gabrielsoares97/meudisc/releases/latest/download/MeuDisc-Mac-AppleSilicon.zip">Mac com chip M1, M2, M3… <span>.zip</span></a></li>
+      <li><a data-os="mac" href="https://github.com/gabrielsoares97/meudisc/releases/latest/download/MeuDisc-Mac-Intel.zip">Mac com processador Intel <span>.zip</span></a></li>
+    </ul>
+    <p id="ios" class="hint" hidden>O MeuDisc ainda não tem versão para iPhone e iPad.</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const raw = params.get('sala') || location.hash.slice(1) || '';
+  const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  const valid = /^[A-HJ-NP-Z2-9]{6}$/.test(code);
+
+  const ua = navigator.userAgent;
+  const isAndroid = /Android/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isMac = !isIOS && /Mac/i.test(navigator.platform);
+  const os = isAndroid ? 'android' : isMac ? 'mac' : /Win/i.test(navigator.platform) ? 'win' : '';
+  for (const a of document.querySelectorAll('.dl a')) if (a.dataset.os === os) a.classList.add('mine');
+  if (isIOS) $('ios').hidden = false;
+
+  if (!valid) {
+    $('ok').hidden = true;
+    $('bad').hidden = false;
+    return;
+  }
+
+  document.title = `Sala ${code} · MeuDisc`;
+  $('code').textContent = code;
+
+  // Android: com o app instalado, o Chrome abre o app; sem ele, volta para esta página.
+  const back = new URL(location.href);
+  back.hash = '';
+  back.searchParams.set('sala', code);
+  back.searchParams.set('semapp', '1');
+  const appUrl = isAndroid
+    ? `intent://entrar/${code}#Intent;scheme=meudisc;package=com.meudisc.app;S.browser_fallback_url=${encodeURIComponent(back.href)};end`
+    : `meudisc://entrar/${code}`;
+  const open = $('open');
+  open.href = appUrl;
+
+  const status = $('status');
+  const noApp = params.get('semapp') === '1';
+  let left = false;
+  const markLeft = () => { left = true; };
+  window.addEventListener('blur', markLeft);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) markLeft(); });
+
+  function tryOpen() {
+    left = false;
+    status.textContent = 'Abrindo o MeuDisc…';
+    location.href = appUrl;
+    setTimeout(() => {
+      status.textContent = left
+        ? 'Se o MeuDisc não apareceu, clique em Abrir no MeuDisc.'
+        : 'O MeuDisc não abriu? Baixe abaixo, abra uma vez e clique no convite de novo.';
+    }, 2500);
+  }
+  open.addEventListener('click', (e) => { e.preventDefault(); tryOpen(); });
+
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(code); $('copy').textContent = 'Copiado'; }
+    catch { $('copy').textContent = code; }
+  });
+
+  if (noApp) status.textContent = 'O MeuDisc não está instalado neste celular. Baixe abaixo.';
+  else if (!isIOS) tryOpen();
+  else { open.hidden = true; status.textContent = 'Abra o MeuDisc em um computador ou Android e digite o código.'; }
+})();
+</script>
+</body>
+</html>

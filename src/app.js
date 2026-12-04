@@ -162,8 +162,13 @@
 
   const fmtRate = (bps) => `${(bps / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mb/s`;
 
+  // Página do convite: abre o MeuDisc direto na sala (meudisc://entrar/CODIGO) e, para quem
+  // ainda não tem o app, mostra o código e onde baixar. Fica em docs/entrar (GitHub Pages).
+  const INVITE_PAGE = 'https://gabrielsoares97.github.io/meudisc/entrar/';
+  const inviteLink = (code) => `${INVITE_PAGE}?sala=${code}`;
+
   async function copyInvite() {
-    const text = `Bora no MeuDisc! Abre o app e entra na minha sala com o código ${S.code}`;
+    const text = `Bora no MeuDisc! Clica pra entrar na minha sala: ${inviteLink(S.code)}\n(Se preferir, abre o app e digita o código ${S.code})`;
     // No celular abre o menu de compartilhar (WhatsApp etc.), que também tem "Copiar".
     if (android) { android.shareText(text); return; }
     try {
@@ -2685,6 +2690,33 @@
     $('copy-invite-btn').setAttribute('aria-label', 'Enviar convite');
   }
 
+  // Convite aberto pelo link (meudisc://entrar/CODIGO): entra direto na sala.
+  function openInvite(raw) {
+    const code = normalizeCode(raw);
+    if (code.length !== CODE_LEN || [...code].some((ch) => !ALPHABET.includes(ch))) return;
+    if (S.inRoom) {
+      if (code !== S.code) toast(`Você recebeu um convite para a sala ${code}. Saia desta sala para entrar nela.`);
+      return;
+    }
+    if (S.joining) return;
+    el.codeInput.value = code;
+    if (!el.nameInput.value.trim()) {
+      showHomeError('Digite seu nome e clique em Entrar para ir para a sala do convite.');
+      el.nameInput.focus();
+      return;
+    }
+    joinRoom(code);
+  }
+  async function takeInvite() {
+    try {
+      const code = desktop && desktop.takeInvite ? await desktop.takeInvite()
+        : android && android.takeInvite ? android.takeInvite() : '';
+      if (code) openInvite(code);
+    } catch { /* sem convite */ }
+  }
+  window.__meudiscInvite = takeInvite;
+  if (desktop && desktop.onInvite) desktop.onInvite(takeInvite);
+
   // Botão voltar do Android: fecha o que estiver aberto. Se não tiver nada, o app vai para
   // segundo plano e você continua na sala.
   window.__meudiscBack = () => {
@@ -2702,4 +2734,5 @@
 
   applySpeaker();
   updateUI();
+  takeInvite(); // o app pode ter sido aberto por um link de convite
 })();

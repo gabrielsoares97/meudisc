@@ -30,8 +30,14 @@ ipcRenderer.on('native:audioError', (_e, message) => { if (onAppAudioError) onAp
 const fn = (cb) => (typeof cb === 'function' ? cb : null);
 const gpuFrames = !!sharedTexture && typeof sharedTexture.setSharedTextureReceiver === 'function';
 
+let onInvite = null;
+ipcRenderer.on('invite', () => { if (onInvite) onInvite(); });
+
 contextBridge.exposeInMainWorld('desktop', {
   platform: process.platform,
+  // Convite aberto pelo link meudisc://entrar/CODIGO: onInvite avisa, takeInvite entrega o código.
+  takeInvite: () => ipcRenderer.invoke('invite:take'),
+  onInvite: (cb) => { onInvite = fn(cb); },
   listSources: () => ipcRenderer.invoke('sources:list'),
   chooseSource: (choice) => ipcRenderer.invoke('sources:choose', choice),
   accessStatus: (kind) => ipcRenderer.invoke('access:status', kind),

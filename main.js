@@ -1,5 +1,5 @@
 const {
-  app, BrowserWindow, ipcMain, desktopCapturer, session, systemPreferences, shell, Menu,
+  app, BrowserWindow, ipcMain, desktopCapturer, session, systemPreferences, shell, Menu, Tray, nativeImage,
 } = require('electron');
 const path = require('path');
 
@@ -17,6 +17,116 @@ app.commandLine.appendSwitch('force_high_performance_gpu');
 
 let win = null;
 let pendingShare = null; // fonte escolhida no seletor, consumida pelo getDisplayMedia
+let tray = null;
+let quitting = false;    // true só quando o app vai fechar de verdade (menu da bandeja, desligar o PC)
+let trayHintShown = false;
+const hintedRooms = new Set();
+
+// O app fica vivo na bandeja, então abrir de novo só mostra a janela que já existe.
+// Cada MEUDISC_PROFILE é uma cópia separada (a trava é por pasta de dados).
+const isFirstCopy = app.requestSingleInstanceLock();
+if (!isFirstCopy) app.quit();
+else {
+  app.on('second-instance', (_e, argv) => {
+    showWindow();
+    receiveInvite(inviteFromArgs(argv));
+  });
+}
+
+// Link de convite: meudisc://entrar/CODIGO abre o app e entra na sala.
+// A página do convite (docs/entrar) chama este endereço.
+const PROTOCOL = 'meudisc';
+let pendingInvite = '';
+function inviteFromUrl(url) {
+  const s = String(url || '');
+  if (!s.toLowerCase().startsWith(`${PROTOCOL}:`)) return '';
+  // O código é o último pedaço do endereço: meudisc://entrar/ABC234 (ou ...?sala=ABC234).
+  const rest = s.slice(PROTOCOL.length + 1).toUpperCase().replace(/[/\s]+$/, '');
+  const m = /(?:ENTRAR\/|SALA=)([A-HJ-NP-Z2-9]{6})$/.exec(rest);
+  return m ? m[1] : '';
+}
+function inviteFromArgs(argv) {
+  for (const a of argv || []) {
+    const code = inviteFromUrl(a);
+    if (code) return code;
+  }
+  return '';
+}
+// Guarda o código e avisa a página, que busca com invite:take (assim não se perde se a
+// página ainda estiver carregando).
+function receiveInvite(code) {
+  if (!code) return;
+  pendingInvite = code;
+  if (win && !win.isDestroyed()) win.webContents.send('invite');
+}
+if (isFirstCopy) {
+  pendingInvite = inviteFromArgs(process.argv);
+  // Mac: o sistema entrega o link por este evento (antes ou depois do app abrir).
+  app.on('open-url', (e, url) => {
+    e.preventDefault();
+    const code = inviteFromUrl(url);
+    if (!code) return;
+    if (app.isReady()) showWindow();
+    receiveInvite(code);
+  });
+  // Cópias de teste (MEUDISC_PROFILE) não tomam o link da cópia principal.
+  if (!process.env.MEUDISC_PROFILE) {
+    if (process.defaultApp) {
+      // npm start: o Windows precisa abrir o electron com a pasta do projeto.
+      app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1] || '.')]);
+    } else {
+      app.setAsDefaultProtocolClient(PROTOCOL);
+    }
+  }
+}
+ipcMain.handle('invite:take', () => {
+  const code = pendingInvite;
+  pendingInvite = '';
+  return code;
+});
+
+function showWindow() {
+  if (!win || win.isDestroyed()) {
+    createWindow();
+    return;
+  }
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function createTray() {
+  // No Windows o .ico traz o tamanho certo para cada escala de tela.
+  const icon = process.platform === 'win32'
+    ? nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.ico'))
+    : nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png')).resize({ width: 18, height: 18 });
+  tray = new Tray(icon);
+  tray.setToolTip('MeuDisc');
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Abrir o MeuDisc', click: showWindow },
+    { type: 'separator' },
+    { label: 'Fechar o MeuDisc', click: () => app.quit() },
+  ]));
+  tray.on('click', showWindow);
+}
+
+// Fechar a janela só esconde: a chamada e as transmissões continuam.
+function hideToTray() {
+  win.hide();
+  if (!tray || process.platform !== 'win32') return;
+  // O título da janela é "MeuDisc — Sala CÓDIGO" enquanto você está numa sala.
+  const room = /Sala (\S+)/.exec(win.getTitle());
+  // Avisa uma vez e de novo a cada sala: fechar a janela não tira ninguém da chamada.
+  if (room ? hintedRooms.has(room[1]) : trayHintShown) return;
+  trayHintShown = true;
+  if (room) hintedRooms.add(room[1]);
+  tray.displayBalloon({
+    title: room ? `Você continua na sala ${room[1]}` : 'O MeuDisc continua aberto',
+    content: `${room ? 'A chamada segue, com o microfone como estava. ' : ''}Para fechar de vez, clique com o botão direito neste ícone e escolha Fechar o MeuDisc.`,
+    noSound: true,
+    respectQuietTime: true,
+  });
+}
 
 function createWindow() {
   win = new BrowserWindow({
@@ -37,6 +147,16 @@ function createWindow() {
     },
   });
   win.loadFile(path.join(__dirname, 'src', 'index.html'));
+
+  win.on('close', (e) => {
+    if (quitting) return;
+    e.preventDefault();
+    hideToTray();
+  });
+  // Desligar ou reiniciar o PC não pode ficar esperando o app.
+  win.on('query-session-end', () => { quitting = true; });
+  win.on('session-end', () => { quitting = true; });
+  win.on('page-title-updated', (_e, title) => { if (tray) tray.setToolTip(title); });
 
   // Links externos abrem no navegador, nunca dentro do app.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -238,18 +358,24 @@ ipcMain.handle('access:openScreenSettings', () => {
   }
 });
 
-app.whenReady().then(() => {
-  if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
-  setupPermissions();
-  createWindow();
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+if (isFirstCopy) {
+  app.whenReady().then(() => {
+    if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
+    setupPermissions();
+    createWindow();
+    createTray();
+    app.on('activate', showWindow);
   });
-});
+}
 
-app.on('window-all-closed', () => {
+// Fechar de verdade (menu da bandeja, Cmd+Q, desligar o PC).
+app.on('before-quit', () => {
+  quitting = true;
   if (nativeCapture) { nativeCapture.stop(); nativeCapture = null; }
   if (sharedBrowser) { sharedBrowser.close(); sharedBrowser = null; }
   stopAppAudio();
-  app.quit();
 });
+app.on('will-quit', () => {
+  if (tray) { tray.destroy(); tray = null; }
+});
+app.on('window-all-closed', () => app.quit());
